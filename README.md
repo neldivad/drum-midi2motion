@@ -28,7 +28,7 @@ midi2motion solve my_beat.mid --bars 1-4 --out my_beat.motion.json      # also w
 
 | command | what it does |
 |---|---|
-| `midi2motion solve IN.mid [--bars A-B] [--meter M] [--layout L] --out NAME.motion.json` | solves one MIDI file. `--bars` are real bars of the file, 1-based, inclusive (default: the whole file). `--meter` is quarter notes per bar or a time signature: `4`, `3`, `5`, `2.5`, `4/4`, `3/4`, `6/8`, `5/4`, `5/8` (default 4). Writes the motion and, next to it, `NAME.judgement.json`. Never overwrites. |
+| `midi2motion solve IN.mid [--bars A-B] [--meter M] [--layout L] --out NAME.motion.json` | solves one MIDI file. `--bars` are real bars of the file, 1-based, inclusive (default: the whole file). `--meter` is quarter notes per bar or a time signature: `4`, `3`, `5`, `2.5`, `4/4`, `3/4`, `6/8`, `5/4`, `5/8` (default 4). Writes the motion and, next to it, `NAME.judgement.json`. Never overwrites. `--deal dp [--deal-terms JSON]` switches to the research deal (not adopted; see [limits](docs/limits.md)). |
 | `midi2motion serve [--kit DIR] [--port 8814]` | serves the built page (`web/dist/`, checked in: no Node needed) and its data (`web/public/`) on `127.0.0.1` only. `--kit DIR` mounts your own drum samples (see [Bring your own kit](#bring-your-own-kit)). |
 | `midi2motion presets build [--groove-dir D] [--author-dir D] [--jobs 2] [--only ID ...]` | rebuilds `web/public/presets/` from `presets/presets.json`; skips presets already built. Needs the source MIDI (the [Groove MIDI Dataset](https://magenta.tensorflow.org/datasets/groove) folder, and the author's own files, which are not in this repo). |
 

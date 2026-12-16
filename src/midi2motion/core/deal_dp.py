@@ -29,8 +29,8 @@ THE COST, term by term (the base = chart2.stick's own, unchanged; the rest are h
 import collections, time
 import numpy as np
 
-TERMS = {"rebound": 0.0, "splay": 0.0, "collision": 0.0, "motif": 0.0, "handpref": 0.0, "role": 0.0, "bounce": 0.0, "reserve": 0.0, "accent": 0.0}
-BUILT = {"rebound", "role", "bounce", "reserve", "accent"}
+TERMS = {"rebound": 0.0, "splay": 0.0, "collision": 0.0, "motif": 0.0, "handpref": 0.0, "role": 0.0, "bounce": 0.0, "reserve": 0.0, "accent": 0.0, "keep": 0.0}
+BUILT = {"rebound", "role", "bounce", "reserve", "accent", "keep"}
 FILL_ROLE = 0.25; GRID = {}                                                    # GRID: {"bar_ticks": ...} set by the caller (planner.py) for round 6's bar-based fill test            # R-574 (1): a piece's role hand = >= 75 % of its >= 4 non-fill notes in the first pass; inside a fill a role break costs a quarter
 
 
@@ -40,14 +40,14 @@ def _habits():
     p = str(pathlib.Path(__file__).resolve().parent)      # library: habits.py sits beside this file
     if p not in sys.path: sys.path.insert(0, p)
     return importlib.import_module("habits")
-REB_WIN = 0.25
+REB_WIN = 0.25; KEEP_WIN = 0.6                                                  # KEEP_WIN: the keep term's look-back (s)
 STATS = {}
 
 
 def stick_dp(N, spt, groups, K, chart2, terms=None, width=None):
     """chart2.stick with the beam replaced by the exact DP (width None) or the beam itself (width 160: the reference). Pre- and post-processing as chart2.stick."""
     EPT = chart2.EPT; MIN_REPEAT = chart2.MIN_REPEAT; MIN_FOOT = chart2.MIN_FOOT
-    terms = dict(TERMS, **(terms or {})); w_reb = float(terms.get("rebound", 0.0))
+    terms = dict(TERMS, **(terms or {})); w_reb = float(terms.get("rebound", 0.0)); w_keep = float(terms.get("keep", 0.0))
     for k, v in terms.items():
         if v and k not in BUILT: raise NotImplementedError(f"deal term {k} is a hook only (phase 1)")
     issues = []; hands = []; lead = K.LEAD; CR = K.CROSSING
@@ -105,6 +105,9 @@ def stick_dp(N, spt, groups, K, chart2, terms=None, width=None):
                       if w_reb and n["piece"] in CYM_REB:                                       # R-528: the other hand played this cymbal's last note a moment ago: this note crosses in to help
                           o = "L" if h == "R" else "R"; po = st[o]
                           if po is not None and po[0] == n["piece"] and t - po[3] < REB_WIN and (prev is None or prev[0] != n["piece"] or t - prev[3] > t - po[3]): c += w_reb
+                      if w_keep:                                                                 # keep (2026-12-16, after OpenPiano's hand split; limits.md: hands do not work by family): a piece stays in the
+                          o = "L" if h == "R" else "R"; po = st[o]                                     # hand that played it last; the other hand taking it within KEEP_WIN costs w_keep, unless this hand
+                          if po is not None and po[0] == n["piece"] and 1e-6 < t - po[3] < KEEP_WIN and not (prev is not None and prev[0] == n["piece"] and prev[3] >= po[3]): c += w_keep  # played it since (both hands at once, a flam, is free)
                       if extra is not None: c += extra(n, h, st, t)
                       g = sweep_of.get(id(n)); tf = g["notes"][-1]["tick"] * spt if g is not None else t; s2[h] = (n["piece"], n["zone"], tf, tf, K.ROLE[n["piece"]])
                   if s2["L"] is not None and s2["R"] is not None and min(t - s2["L"][3], t - s2["R"][3]) > -1e-6 and max(t - s2["L"][3], t - s2["R"][3]) < 0.4 and opt:
@@ -136,8 +139,10 @@ def stick_dp(N, spt, groups, K, chart2, terms=None, width=None):
                 if y is not None and y["t"] - x["t"] <= HB.BOUNCE_GAP and y["vel"] <= max(HB.BOUNCE_UP * x["vel"], x["vel"] + 8): run.append(y); continue
                 if len(run) >= 2: nclu += 1; [prev_in.__setitem__(id(b_), a_["t"]) for a_, b_ in zip(run[:-1], run[1:])]
                 if y is not None: run = [y]
-        import accent as ACM; acc_in = {}                                                      # accent chains (tools/accent.py): each tap chained to the note before it, so the chain is one hand
-        for ch in ACM.chains(hn): [acc_in.__setitem__(id(b_), a_["t"]) for a_, b_ in zip(ch[:-1], ch[1:])]
+        acc_in = {}                                                                            # accent chains (tools/accent.py): each tap chained to the note before it, so the chain is one hand
+        if w_acc:                                                                              # 2026-12-16: accent.py is not in the library, so only the accent term imports it (role, bounce and reserve ran into it)
+            import accent as ACM
+            for ch in ACM.chains(hn): [acc_in.__setitem__(id(b_), a_["t"]) for a_, b_ in zip(ch[:-1], ch[1:])]
         bar_t = GRID.get("bar_ticks"); bar = (lambda n: int(n["tick"] // bar_t)) if bar_t else (lambda n: int(n["t"] // 2.0))
         per = collections.defaultdict(list)
         for n in hn: per[bar(n)].append(n)
