@@ -20,7 +20,8 @@ def _solve(a):
         if p.exists(): sys.exit(f"{p} exists: nothing is overwritten (choose a new name)")
     out.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="midi2motion_out_") as td:
-        r = perform(a.midi, layout=a.layout, bars=a.bars, out=td, meter=parse_meter(a.meter), key="clip", tag="v001")
+        terms = json.loads(a.deal_terms) if a.deal_terms else None
+        r = perform(a.midi, layout=a.layout, bars=a.bars, out=td, meter=parse_meter(a.meter), key="clip", tag="v001", deal=a.deal, deal_terms=terms)
         shutil.move(r["motion"], out); shutil.move(r["judgement"], jout)
     print(json.dumps(r["summary"])); print(f"wrote {out} and {jout}")
 
@@ -52,6 +53,8 @@ def main(argv=None):
     s.add_argument("--meter", default="4", help="quarter notes per bar, or a time signature: 4, 3, 5, 2.5, 4/4, 3/4, 6/8, 5/4, 5/8 (default 4)")
     s.add_argument("--layout", default="standard", help="the kit layout (default: the adopted kit)")
     s.add_argument("--out", required=True, help="motion JSON path (NAME.motion.json or NAME.json); the judgement JSON is written next to it as NAME.judgement.json")
+    s.add_argument("--deal", default="beam", choices=("beam", "dp"), help="the hand deal: beam (adopted, frozen) or dp (the exact deal of core/deal_dp.py; research, see docs/limits.md)")
+    s.add_argument("--deal-terms", help='JSON of extra deal costs for --deal dp, e.g. \'{"keep": 2.0}\' (see docs/limits.md)')
     s.set_defaults(fn=_solve)
     v = sp.add_parser("serve", help="serve the page (web/dist + web/public) on 127.0.0.1 (local use only)")
     v.add_argument("--kit", help="a folder with kit.json + samples: mounted as the page's kit 'user' (see docs/kits.md)")

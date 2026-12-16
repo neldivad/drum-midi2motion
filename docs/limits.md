@@ -54,4 +54,9 @@ On the baseline: common grooves (32) 95.3 % played; fills (30) 90.1 %; busy beat
 
 ## Not packaged
 
-An exact dynamic-programming deal (a second planner) and a windowed re-solve were built in the research lab. They are not adopted and not part of the supported command line. The code of the dynamic-programming deal and of the hand-preference hypotheses is present under `core/` for reference; the options that switch them on are not exposed by the CLI.
+An exact dynamic-programming deal (a second planner) and a windowed re-solve were built in the research lab. They are not adopted and not part of the supported command line. The code of the dynamic-programming deal and of the hand-preference hypotheses is present under `core/` for reference.
+
+Since 2026-12-16 the CLI can switch the dynamic-programming deal on: `solve --deal dp`, with extra costs as `--deal-terms '{"keep": 2.0}'`. The default stays the adopted beam deal, so default solves are unchanged. Measured on the presets (same windows, same code otherwise):
+- `--deal dp` alone gives the same deal as the beam on six windows (latin-samba-116, prog-five-four-110, six-eight-70, rock-100, fill-funk-92, shuffle-125) and a byte-identical motion on rock-100: the beam was not losing the best deal.
+- `keep` (after OpenPiano's hand split, a small step toward the family rule above): the other hand taking a piece within 0.6 s of this hand's last note on it costs `keep` (a flam, both hands at once, is free). With `keep` 2: six-eight-70 bars 1-8 89.7 % -> 92.1 % played, collision cuts 3 -> 0, hard frames 32 -> 15, but splayed-arm frames 10 -> 37; fill-funk-92 bar 1 stays 100 % with 3 passes instead of 5; rock-100 and latin-samba-116 do not change; prog-five-four-110 bars 1-8 gets worse, 95.8 % -> 94.9 % played (10 -> 12 missed, 0 -> 1 collision cut). So it stays opt-in.
+- Grouping hits within 30 ms into one onset (OpenPiano's attacks) changed no deal on those six windows once a second hit on the same piece (a flam) is kept as its own stroke, so it is not included.
